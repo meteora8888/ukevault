@@ -1,6 +1,6 @@
 # UkeVault
 
-Free interactive ukulele tabs: playable fretboard, proportional 4/4 tab sheet, aligned lyrics, Web Audio playback and live microphone pitch detection. It is a static site hosted on GitHub Pages at https://meteora8888.github.io/ukevault/.
+Free interactive ukulele tabs: playable fretboard, proportional 4/4 tab sheet, aligned lyrics, Web Audio playback and live microphone pitch detection. It is a static site hosted on GitHub Pages at https://ukevault.andrej-jasso.com/ (DNS: CNAME `ukevault` → `meteora8888.github.io` at the andrej-jasso.com registrar).
 
 ## Layout
 
