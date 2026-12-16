@@ -1,0 +1,18 @@
+{
+  "siteUrl": "https://meteora8888.github.io/ukevault",
+  "basePath": "/ukevault",
+  "cname": "",
+  "adsenseClient": "",
+  "adSlots": {
+    "top-leaderboard": "",
+    "left-skyscraper": "",
+    "above-tab-banner": "",
+    "multiplex-grid": "",
+    "sidebar-mpu-1": "",
+    "sidebar-halfpage": "",
+    "sticky-bottom-anchor": "",
+    "in-feed": ""
+  },
+  "inFeedAdEveryNParts": 2,
+  "strictAdblockWall": false
+}

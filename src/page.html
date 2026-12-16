@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{PAGE_TITLE}}</title>
+    <meta id="seoDescription" name="description" content="{{DESCRIPTION}}">
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+    <link id="seoCanonical" rel="canonical" href="{{CANONICAL}}">
+    <link rel="icon" href="{{BASE}}/favicon.svg" type="image/svg+xml">
+
+    <meta property="og:type" content="music.song">
+    <meta property="og:site_name" content="UkeVault Interactive Ukulele Tabs">
+    <meta id="ogTitle" property="og:title" content="{{PAGE_TITLE}}">
+    <meta id="ogDescription" property="og:description" content="{{DESCRIPTION}}">
+    <meta id="ogUrl" property="og:url" content="{{CANONICAL}}">
+    <meta name="twitter:card" content="summary">
+    <meta id="twTitle" name="twitter:title" content="{{PAGE_TITLE}}">
+    <meta id="twDescription" name="twitter:description" content="{{DESCRIPTION}}">
+
+    <script type="application/ld+json" id="seoSchema">{{SCHEMA_JSON}}</script>
+{{ADSENSE_HEAD}}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{BASE}}/assets/site.css?v={{VERSION}}">
+</head>
+<body data-song="{{SLUG}}" class="min-h-screen antialiased selection:bg-crimson-100 selection:text-crimson-700">
+
+    <!-- =====================================================================
+         TOP SITE NAVIGATION BAR
+         ===================================================================== -->
+    <header class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-stone-200/80 shadow-2xs">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+            <!-- Brand -->
+            <a href="{{BASE}}/" class="flex items-center gap-2.5 shrink-0">
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-crimson-600 text-amber-100 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/>
+                    </svg>
+                </span>
+                <span class="font-extrabold text-lg tracking-tight text-stone-900">Uke<span class="text-crimson-600">Vault</span></span>
+            </a>
+
+            <!-- Quick Song Search -->
+            <div class="relative flex-1 max-w-md hidden sm:block">
+                <svg class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <input id="globalSearchInput" type="search" placeholder="Search ukulele tabs, artists, shows..." class="w-full pl-9 pr-3 py-1.5 rounded-xl bg-stone-100 border border-stone-200 text-sm text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-crimson-500 focus:bg-white transition">
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-2">
+                <button id="openSongManagerBtn" data-admin class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold transition active:scale-95">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    <span>Add / Manage Songs</span>
+                </button>
+                <button id="testAdblockBtn" data-admin title="Preview how the Adblock Detection wall looks" class="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition active:scale-95">
+                    Test Adblock Wall
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         AD SLOT 1: TOP LEADERBOARD (728x90 Desktop / 320x50 Mobile)
+         ===================================================================== -->
+    <div class="no-print max-w-[1440px] mx-auto px-4 sm:px-6 pt-4">
+        <div data-ad-position="top-leaderboard" class="ad-slot-frame mx-auto max-w-[970px] min-h-[60px] sm:min-h-[90px] rounded-2xl border border-dashed border-stone-300 flex flex-col items-center justify-center p-2 text-center">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-stone-400">Advertisement • Top Leaderboard (728×90 / 970×90)</span>
+            <p class="text-xs text-stone-500 mt-0.5">Replace with Google AdSense / Mediavine / Ezoic responsive display unit</p>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         3-COLUMN MONETIZED PAGE SHELL (Left Rail Ad | Main Content | Right Rail Ad)
+         ===================================================================== -->
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-4 flex items-start gap-5">
+
+        <!-- AD SLOT 2: LEFT STICKY SKYSCRAPER RAIL (160x600 on 2XL screens) -->
+        <aside aria-label="Left Advertisement Rail" class="no-print hidden 2xl:flex flex-col gap-4 w-[160px] shrink-0 sticky top-20">
+            <div data-ad-position="left-skyscraper" class="ad-slot-frame w-[160px] h-[600px] rounded-2xl border border-dashed border-stone-300 flex flex-col items-center justify-center p-3 text-center">
+                <span class="text-[10px] font-bold uppercase tracking-widest text-stone-400">Advertisement</span>
+                <span class="text-xs font-semibold text-stone-500 mt-1">160×600 Sticky Skyscraper</span>
+                <span class="text-[11px] text-stone-400 mt-2">High-viewability rail slot</span>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT COLUMN -->
+        <main class="flex-1 min-w-0 space-y-5">
+
+            <!-- SEO Breadcrumbs -->
+            <nav aria-label="Breadcrumb" class="no-print flex items-center gap-1.5 text-xs text-stone-500">
+                <a href="{{BASE}}/" class="hover:text-crimson-700 transition">Home</a>
+                <span>/</span>
+                <a href="{{BASE}}/#song-library" class="hover:text-crimson-700 transition">Ukulele Tabs</a>
+                <span>/</span>
+                <span id="breadcrumbSongTitle" class="font-semibold text-stone-800 truncate">{{SONG_TITLE}}</span>
+            </nav>
+
+            <!-- Song Database Selector Bar + Song Info -->
+            <section id="song-library" class="no-print bg-white rounded-2xl border border-stone-200/80 shadow-sm p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-stone-500">Song Database</h2>
+                        <span id="songCountBadge" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-700">2 songs</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-xs">
+                        <button data-diff="all" class="diff-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-crimson-600 text-white transition">All</button>
+                        <button data-diff="Beginner" class="diff-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-stone-100 text-stone-600 hover:bg-stone-200 transition">Beginner</button>
+                        <button data-diff="Intermediate" class="diff-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-stone-100 text-stone-600 hover:bg-stone-200 transition">Intermediate</button>
+                    </div>
+                </div>
+
+                <!-- Mobile search input -->
+                <input id="mobileSearchInput" type="search" placeholder="Filter songs..." class="sm:hidden w-full px-3 py-2 rounded-xl bg-stone-100 border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-crimson-500">
+
+                <!-- Horizontal scrollable song cards -->
+                <div id="songCatalogList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    <!-- Rendered dynamically from SONG_DATABASE -->
+                </div>
+            </section>
+
+            <!-- Active Song Article (Semantic SEO Container) -->
+            <article class="space-y-4">
+                <!-- Song Title & Actions Header -->
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-stone-900/10">
+                    <div>
+                        <h1 id="songTitleHeading" class="text-xl sm:text-2xl font-extrabold tracking-tight text-stone-900">
+                            {{SONG_TITLE}}
+                        </h1>
+                        <p id="songMetaLine" class="text-xs sm:text-sm text-stone-500 mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                            {{SONG_META}}
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 no-print">
+                        <button id="lyricsToggleBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition active:scale-95 bg-crimson-50 text-crimson-700 border-crimson-200">
+                            Lyrics: <span id="lyricsStateText">On</span>
+                        </button>
+                        <button id="editTimingBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition active:scale-95 bg-white text-stone-700 border-stone-200 hover:bg-stone-50">
+                            Edit Timing
+                        </button>
+                        <button id="resetTimingBtn" class="hidden inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-gold-50 text-gold-700 border border-gold-200 hover:bg-gold-100 transition active:scale-95">
+                            Reset Timing
+                        </button>
+                        <button id="printBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-stone-50 text-stone-700 text-xs sm:text-sm font-medium border border-stone-200 shadow-sm transition active:scale-95">
+                            Print Sheet
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Practice & Playback Controls Bar -->
+                <section class="no-print bg-white/95 backdrop-blur rounded-2xl border border-stone-200/80 shadow-sm p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <!-- Transport -->
+                        <div class="flex items-center gap-2">
+                            <button id="playPauseBtn" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white font-semibold text-sm shadow-sm transition active:scale-95 min-w-[108px]">
+                                <svg id="playIcon" class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                <svg id="pauseIcon" class="w-4 h-4 fill-current hidden" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                                <span id="playPauseLabel">Play</span>
+                            </button>
+
+                            <button id="resetBtn" title="Reset to start" class="p-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 transition active:scale-95">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                            </button>
+
+                            <button id="stepBackBtn" title="Previous note" class="p-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 transition active:scale-95">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                            </button>
+                            <button id="stepFwdBtn" title="Next note" class="p-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 transition active:scale-95">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                            </button>
+                        </div>
+
+                        <!-- Tempo & Speed -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="flex items-center gap-2 bg-parchment/70 px-3 py-1.5 rounded-xl border border-stone-200/70">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">Tempo</span>
+                                <input id="bpmSlider" type="range" min="50" max="160" value="88" class="w-24 cursor-pointer">
+                                <span id="bpmDisplay" class="font-mono text-sm font-bold text-crimson-700 w-16 text-right">88 BPM</span>
+                            </div>
+
+                            <div class="inline-flex rounded-xl bg-stone-100 p-1 border border-stone-200/60">
+                                <button data-speed="0.5" class="speed-btn px-2 py-1 rounded-lg text-xs font-semibold text-stone-600 hover:text-stone-900 transition">0.5x</button>
+                                <button data-speed="0.75" class="speed-btn px-2 py-1 rounded-lg text-xs font-semibold text-stone-600 hover:text-stone-900 transition">0.75x</button>
+                                <button data-speed="1" class="speed-btn px-2 py-1 rounded-lg text-xs font-semibold bg-white text-crimson-700 shadow-sm transition">1x</button>
+                            </div>
+                        </div>
+
+                        <!-- Section, Loop, Metronome & Mic -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="sectionSelect" class="px-3 py-2 rounded-xl bg-stone-100 text-stone-800 text-xs sm:text-sm font-semibold border border-stone-200 focus:outline-none focus:ring-2 focus:ring-crimson-500 cursor-pointer">
+                                <option value="all">Full Song</option>
+                            </select>
+
+                            <button id="loopBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition active:scale-95 bg-gold-50 text-gold-700 border-amber-300">
+                                Loop: <span id="loopStateText">On</span>
+                            </button>
+
+                            <button id="metroBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition active:scale-95 bg-stone-100 text-stone-600 border-stone-200">
+                                4/4 Click: <span id="metroStateText">Off</span>
+                            </button>
+
+                            <button id="micPracticeBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition active:scale-95 bg-stone-100 text-stone-700 border-stone-200 hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-300">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8"/>
+                                </svg>
+                                Mic Practice: <span id="micStateText">Off</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Live Karaoke Banner -->
+                <section id="karaokeBanner" class="no-print bg-gradient-to-r from-crimson-50 via-white to-gold-50/70 rounded-2xl border border-crimson-200/60 shadow-sm px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="inline-flex h-2.5 w-2.5 rounded-full bg-crimson-600 animate-pulse"></span>
+                        <span id="karaokePartTag" class="text-xs font-bold uppercase tracking-wider text-crimson-700">Part 1</span>
+                    </div>
+                    <div id="karaokeLine" class="flex flex-wrap items-center justify-center sm:justify-start gap-x-1.5 gap-y-1 text-base sm:text-lg font-medium text-stone-600 flex-1 sm:pl-3"></div>
+                    <div id="currentBeatBadge" class="font-mono text-xs font-semibold text-stone-500 bg-white/80 px-2.5 py-1 rounded-lg border border-stone-200/70 shrink-0 self-end sm:self-center">1b</div>
+                </section>
+
+                <!-- Live Microphone Pitch-Detection Panel -->
+                <section id="micPanel" class="hidden no-print bg-white rounded-2xl border border-emerald-200 shadow-sm p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="inline-flex h-3 w-3 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <div>
+                                <h2 class="text-sm font-bold text-stone-800">Live Ukulele Pitch Listener</h2>
+                                <p id="micStatusMsg" class="text-xs text-stone-500">Play the highlighted note on your ukulele to advance.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="inline-flex rounded-xl bg-stone-100 p-1 border border-stone-200/60">
+                                <button id="micWaitModeBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-emerald-700 shadow-sm transition">Wait Mode</button>
+                                <button id="micFreeModeBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-stone-600 hover:text-stone-900 transition">Free Tuner</button>
+                            </div>
+                            <button id="micSkipBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 transition">Skip Note</button>
+                            <button id="micClearHitsBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 transition">Clear Hits</button>
+                            <span id="micHitBadge" class="font-mono text-xs font-bold px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">Hits: 0</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-center bg-parchment/55 rounded-xl p-3 border border-stone-200/60">
+                        <div>
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">Target Note</span>
+                            <div id="micTargetNote" class="font-mono text-base sm:text-lg font-bold text-crimson-700 mt-0.5">—</div>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">You Played</span>
+                            <div class="flex items-baseline gap-2 mt-0.5">
+                                <span id="micHeardNote" class="font-mono text-base sm:text-lg font-bold text-stone-700">Listening...</span>
+                                <span id="micCentsDisplay" class="font-mono text-xs font-semibold text-stone-400"></span>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-1">
+                                <span>Mic Level</span>
+                                <span id="micFeedbackBadge" class="normal-case font-sans text-xs font-bold text-stone-500">Ready</span>
+                            </div>
+                            <div class="h-2.5 w-full bg-stone-200 rounded-full overflow-hidden">
+                                <div id="micLevelBar" class="h-full w-0 bg-emerald-500 rounded-full transition-all duration-75"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-1">
+                                <span>Sensitivity</span>
+                                <span id="micSensValue" class="font-mono text-xs font-bold text-emerald-700">3.0x</span>
+                            </div>
+                            <input id="micSensSlider" type="range" min="1" max="6" step="0.5" value="3" class="w-full cursor-pointer accent-emerald-600">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Interactive Visual Ukulele Fretboard -->
+                <section class="no-print bg-white rounded-2xl border border-stone-200/80 shadow-sm p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-stone-500 flex items-center gap-2">
+                            <span>Interactive Fretboard</span>
+                            <span id="currentNoteBadge" class="normal-case font-mono text-xs px-2 py-0.5 rounded-full bg-crimson-50 text-crimson-700 border border-crimson-200">Ready</span>
+                        </h2>
+                        <span class="text-xs text-stone-400">Strings top-to-bottom: A • E • C • G</span>
+                    </div>
+                    <div class="overflow-x-auto no-scrollbar pb-1">
+                        <div class="min-w-[640px] select-none">
+                            <div id="fretboardGrid" class="fretboard-wood rounded-xl relative overflow-hidden border-2 border-wood-dark"></div>
+                            <div id="fretNumbersRow" class="grid mt-1.5 text-center font-mono text-xs font-semibold text-stone-500"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- AD SLOT 3: ABOVE-TAB HIGH-CTR BANNER -->
+                <div data-ad-position="above-tab-banner" class="no-print ad-slot-frame min-h-[100px] rounded-2xl border border-dashed border-stone-300 flex flex-col items-center justify-center p-3 text-center">
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-stone-400">Advertisement • In-Content Responsive Unit (728×90 / 336×280)</span>
+                    <p class="text-xs text-stone-500 mt-0.5">High-engagement placement directly between the fretboard and tab sheet</p>
+                </div>
+
+                <!-- Interactive Proportional Tab Sheet (With In-Feed Ads Automatically Injected Between Parts) -->
+                <section>
+                    <div class="flex items-center justify-between mb-3 no-print">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-stone-500">Proportional Tab Sheet (4/4 Time)</h2>
+                        <span id="progressIndicator" class="font-mono text-xs font-semibold text-stone-500">Part 1 • Note 1</span>
+                    </div>
+                    <div id="tabSheetContainer" class="grid grid-cols-1 gap-4"></div>
+                </section>
+            </article>
+
+            <!-- AD SLOT 4: MULTIPLEX / NATIVE RECOMMENDED CONTENT GRID -->
+            <div data-ad-position="multiplex-grid" class="no-print ad-slot-frame rounded-2xl border border-dashed border-stone-300 p-4 text-center space-y-2">
+                <span class="text-[10px] font-bold uppercase tracking-widest text-stone-400">Sponsored Content • Multiplex / Native Ad Grid</span>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                    <div class="bg-white/80 rounded-xl p-3 border border-stone-200/70 text-xs text-stone-400 h-20 flex items-center justify-center">Native Tile 1</div>
+                    <div class="bg-white/80 rounded-xl p-3 border border-stone-200/70 text-xs text-stone-400 h-20 flex items-center justify-center">Native Tile 2</div>
+                    <div class="bg-white/80 rounded-xl p-3 border border-stone-200/70 text-xs text-stone-400 h-20 flex items-center justify-center">Native Tile 3</div>
+                    <div class="bg-white/80 rounded-xl p-3 border border-stone-200/70 text-xs text-stone-400 h-20 flex items-center justify-center">Native Tile 4</div>
+                </div>
+            </div>
+
+            <!-- SEO CONTENT & FAQ SECTION (Boosts Organic Google Search Rankings) -->
+            <section class="no-print bg-white rounded-2xl border border-stone-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+                <h2 id="seoGuideHeading" class="text-lg font-bold text-stone-900">How to Play {{SONG_TITLE}} on Ukulele</h2>
+                <p id="seoGuideText" class="text-sm text-stone-600 leading-relaxed">
+                    Every tab on UkeVault is transcribed for standard re-entrant ukulele tuning (G–C–E–A) with proportional 4/4 rhythm spacing. Use the tempo slider to slow down tricky passages to 0.5x speed, loop individual sections, or turn on Mic Practice to get instant green-light pitch feedback from your ukulele.
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-stone-100">
+                    <div>
+                        <h3 class="text-sm font-bold text-stone-800">Standard G–C–E–A Tuning</h3>
+                        <p class="text-xs text-stone-500 mt-1 leading-relaxed">The top line of the tab is the A string (bottom-most string when holding the ukulele), followed by E, C, and G.</p>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-stone-800">Reading Proportional Timing</h3>
+                        <p class="text-xs text-stone-500 mt-1 leading-relaxed">Wider note blocks ring longer. Vertical barlines mark every 4 beats so you can feel the measure pulse naturally.</p>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-stone-800">Live Microphone Feedback</h3>
+                        <p class="text-xs text-stone-500 mt-1 leading-relaxed">Enable Mic Practice to track your pitch in real time. Hit notes turn emerald green and auto-advance in Wait Mode.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Semantic Footer -->
+            <footer class="no-print text-center text-xs text-stone-400 py-4 border-t border-stone-200/70">
+                <nav aria-label="All ukulele tabs" class="mb-2 flex flex-wrap justify-center gap-x-3 gap-y-1">{{SONG_LINKS}}</nav>
+                <p>&copy; 2026 UkeVault Interactive Ukulele Tabs • Free interactive ukulele practice.</p>
+            </footer>
+        </main>
+
+        <!-- AD SLOT 5: RIGHT STICKY SIDEBAR (300x250 + 300x600 on XL screens) -->
+        <aside aria-label="Right Advertisement Sidebar" class="no-print hidden xl:flex flex-col gap-4 w-[300px] shrink-0 sticky top-20">
+            <div data-ad-position="sidebar-mpu-1" class="ad-slot-frame w-[300px] h-[250px] rounded-2xl border border-dashed border-stone-300 flex flex-col items-center justify-center p-4 text-center">
+                <span class="text-[10px] font-bold uppercase tracking-widest text-stone-400">Advertisement</span>
+                <span class="text-xs font-semibold text-stone-500 mt-1">300×250 Medium Rectangle</span>
+                <span class="text-[11px] text-stone-400 mt-1">Top Sidebar Slot</span>
+            </div>
+
+            <div data-ad-position="sidebar-halfpage" class="ad-slot-frame w-[300px] h-[600px] rounded-2xl border border-dashed border-stone-300 flex flex-col items-center justify-center p-4 text-center">
+                <span class="text-[10px] font-bold uppercase tracking-widest text-stone-400">Advertisement</span>
+                <span class="text-xs font-semibold text-stone-500 mt-1">300×600 Half-Page Sticky</span>
+                <span class="text-[11px] text-stone-400 mt-1">Highest RPM desktop display unit</span>
+            </div>
+        </aside>
+    </div>
+
+    <!-- =====================================================================
+         AD SLOT 6: STICKY BOTTOM ANCHOR BANNER (Always visible while playing)
+         ===================================================================== -->
+    <div id="stickyBottomAd" class="no-print fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-stone-200 shadow-lg px-3 py-2">
+        <div class="max-w-4xl mx-auto relative flex items-center justify-center">
+            <div data-ad-position="sticky-bottom-anchor" class="ad-slot-frame w-full max-w-[728px] h-[54px] sm:h-[64px] rounded-xl border border-dashed border-stone-300 flex flex-col items-center justify-center text-center">
+                <span class="text-[10px] font-bold uppercase tracking-widest text-stone-400">Advertisement • Sticky Bottom Anchor (728×90 / 320×50)</span>
+            </div>
+            <button id="closeStickyAdBtn" aria-label="Close bottom ad" class="ml-2 p-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-500 text-xs font-bold transition">✕</button>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         ADBLOCK DETECTION MODAL
+         ===================================================================== -->
+    <div id="adblockModal" class="hidden fixed inset-0 z-50 bg-stone-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-stone-200 text-center space-y-4">
+            <div class="mx-auto w-14 h-14 rounded-2xl bg-crimson-50 text-crimson-600 flex items-center justify-center border border-crimson-200">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+            </div>
+            <div class="space-y-1.5">
+                <h2 class="text-xl font-extrabold text-stone-900">Ad Blocker Detected</h2>
+                <p class="text-sm text-stone-600 leading-relaxed">
+                    UkeVault's interactive ukulele tabs, audio synth, and real-time microphone pitch detection are <strong>100% free</strong> thanks to our sponsors. Please whitelist our site to keep playing!
+                </p>
+            </div>
+            <div class="flex flex-col gap-2 pt-2">
+                <button id="adblockReloadBtn" class="w-full py-2.5 px-4 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white font-semibold text-sm shadow-sm transition active:scale-95">
+                    I've Disabled Adblock – Refresh Page
+                </button>
+                <button id="adblockDismissBtn" class="w-full py-2 px-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-semibold text-xs transition">
+                    Continue Anyway (Soft Wall)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         ADMIN SONG DATABASE MANAGER MODAL (Add Songs & Export JSON)
+         ===================================================================== -->
+    <div id="songManagerModal" class="hidden fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-stone-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-stone-200 flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-stone-900">Song Database Manager</h2>
+                    <p class="text-xs text-stone-500">Add a new song to your catalog or copy the full JSON database for your server.</p>
+                </div>
+                <button id="closeSongManagerBtn" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600 font-bold text-xs">✕</button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 mb-1">Song Title</label>
+                        <input id="newSongTitle" type="text" placeholder="e.g. Over the Rainbow" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:ring-2 focus:ring-crimson-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 mb-1">Artist / Show</label>
+                        <input id="newSongArtist" type="text" placeholder="e.g. Israel Kamakawiwo'ole" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:ring-2 focus:ring-crimson-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 mb-1">Default BPM</label>
+                        <input id="newSongBpm" type="number" value="100" min="40" max="200" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:ring-2 focus:ring-crimson-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-600 mb-1">Difficulty</label>
+                        <select id="newSongDiff" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm bg-white focus:ring-2 focus:ring-crimson-500 focus:outline-none">
+                            <option value="Beginner">Beginner</option>
+                            <option value="Intermediate">Intermediate</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-stone-600 mb-1">Parts JSON (array of sections with steps)</label>
+                    <textarea id="newSongPartsJson" rows="6" class="w-full p-3 rounded-xl border border-stone-200 font-mono text-xs bg-stone-50 focus:ring-2 focus:ring-crimson-500 focus:outline-none">[
+  {
+    "title": "Part 1 – Main Melody",
+    "subtitle": "Custom ukulele arrangement",
+    "steps": [
+      { "notes": { "C": 0, "E": 0, "A": 3 }, "beats": 2.0, "lyric": "Some-" },
+      { "notes": { "A": 3 }, "beats": 1.0, "lyric": "-where" },
+      { "notes": { "A": 2 }, "beats": 1.0, "lyric": "o-" },
+      { "notes": { "A": 0 }, "beats": 2.0, "lyric": "-ver" }
+    ]
+  }
+]</textarea>
+                </div>
+
+                <div id="songManagerMsg" class="hidden text-xs font-semibold px-3 py-2 rounded-xl"></div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-100">
+                    <button id="exportDbJsonBtn" class="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-semibold transition">
+                        Copy Full Database JSON
+                    </button>
+                    <button id="addSongSubmitBtn" class="px-5 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white text-xs font-semibold shadow-sm transition active:scale-95">
+                        Add Song to Catalog
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>window.SITE_CONFIG = {{CONFIG_JSON}};</script>
+    <script src="{{BASE}}/assets/songs.js?v={{VERSION}}"></script>
+    <script src="{{BASE}}/assets/app.js?v={{VERSION}}"></script>
+</body>
+</html>
