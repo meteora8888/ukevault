@@ -259,17 +259,27 @@ const state = {
 
 const micState = {
     active: false,
-    waitMode: true,
-    stream: null,
-    source: null,
-    gainNode: null,
-    analyser: null,
-    buffer: null,
-    rafId: null,
+    waitMode: true,            // false = Play Along (timed)
     sensitivity: 3.0,
-    hitIndices: new Set(),
-    matchFrames: 0,
-    cooldownUntil: 0
+    headphones: false,         // keep playback audible while listening
+    offsetMs: 0,               // user timing calibration
+    grades: new Map(),         // step index -> perfect|good|early|late|wrong|missed
+    events: [],                // play-along: { id, index, time, graded }
+    eventSeq: 0,
+    ignoreUntil: 0,            // ctx time: our own synth is sounding, ignore strikes
+    lastLateOffsets: [],       // offsets of correct strikes, for the calibration hint
+    lastEvent: null,           // most recent step start, kept after it leaves `events`
+};
+
+// Shared microphone input (used by Mic Practice and the Tuner)
+const mic = {
+    stream: null, source: null, gain: null, analyser: null, worklet: null,
+    users: new Set(), timeBuf: null, freqBuf: null, onStrike: null,
+};
+const LISTEN = {
+    fftSize: 4096,
+    analyseAfterMs: 100,       // spectrum taken this long after a strike (see scripts/test-listen.mjs)
+    assignWindowMs: 380,       // a strike further than this from any step start is ignored
 };
 
 const fretboardGrid = document.getElementById('fretboardGrid');
@@ -308,10 +318,10 @@ const micStateText = document.getElementById('micStateText');
 const micPanel = document.getElementById('micPanel');
 const micStatusMsg = document.getElementById('micStatusMsg');
 const micWaitModeBtn = document.getElementById('micWaitModeBtn');
-const micFreeModeBtn = document.getElementById('micFreeModeBtn');
+const micPlayAlongBtn = document.getElementById('micPlayAlongBtn');
 const micSkipBtn = document.getElementById('micSkipBtn');
 const micClearHitsBtn = document.getElementById('micClearHitsBtn');
-const micHitBadge = document.getElementById('micHitBadge');
+const micStats = document.getElementById('micStats');
 const micTargetNote = document.getElementById('micTargetNote');
 const micHeardNote = document.getElementById('micHeardNote');
 const micCentsDisplay = document.getElementById('micCentsDisplay');
@@ -319,6 +329,13 @@ const micFeedbackBadge = document.getElementById('micFeedbackBadge');
 const micLevelBar = document.getElementById('micLevelBar');
 const micSensSlider = document.getElementById('micSensSlider');
 const micSensValue = document.getElementById('micSensValue');
+const micHeadphonesToggle = document.getElementById('micHeadphonesToggle');
+const micOffsetSlider = document.getElementById('micOffsetSlider');
+const micOffsetValue = document.getElementById('micOffsetValue');
+const micAvgOffset = document.getElementById('micAvgOffset');
+const tunerBtn = document.getElementById('tunerBtn');
+const tunerStateText = document.getElementById('tunerStateText');
+const tunerPanel = document.getElementById('tunerPanel');
 
 function getActiveRange() {
     if (state.section === 'all') {
@@ -401,12 +418,11 @@ function loadSongBySlug(slug, { historyMode = 'push', updateSeo = true } = {}) {
     state.baseBpm = currentSong.defaultBpm;
     state.section = 'all';
     state.timingModified = false;
-    micState.hitIndices.clear();
+    resetGrades();
 
     bpmSlider.value = state.baseBpm;
     bpmDisplay.textContent = `${state.baseBpm} BPM`;
     resetTimingBtn.classList.add('hidden');
-    micHitBadge.textContent = `Hits: 0 / ${FLAT_STEPS.length}`;
 
     // Rebuild section selector dropdown
     sectionSelect.innerHTML = '<option value="all">Full Song</option>';
@@ -596,13 +612,13 @@ function renderTabSheet() {
         part.steps.forEach((step, localIdx) => {
             const globalIdx = part.startIndex + localIdx;
             const flatStep = FLAT_STEPS[globalIdx];
-            const isHit = micState.hitIndices.has(globalIdx);
+            const grade = GRADE_STYLE[micState.grades.get(globalIdx)];
 
             const colWrapper = document.createElement('div');
             colWrapper.dataset.globalIndex = globalIdx;
             const minWidthPx = Math.max(40, Math.round(step.beats * 52));
             colWrapper.style.flex = `${step.beats} 0 ${minWidthPx}px`;
-            colWrapper.className = `tab-col relative flex flex-col rounded-lg py-0.5 transition-colors hover:bg-gold-100/60 cursor-pointer overflow-hidden ${flatStep.endsOnBarline ? 'barline-right' : ''} ${isHit ? 'tab-col-hit bg-emerald-100/85' : ''}`;
+            colWrapper.className = `tab-col relative flex flex-col rounded-lg py-0.5 transition-colors hover:bg-gold-100/60 cursor-pointer overflow-hidden ${flatStep.endsOnBarline ? 'barline-right' : ''} ${grade ? grade.col : ''}`;
 
             const playhead = document.createElement('div');
             playhead.className = 'note-playhead-bar hidden';
@@ -613,7 +629,7 @@ function renderTabSheet() {
                 row.className = 'tab-string-bg h-7 flex items-center justify-start pl-2 relative z-10';
                 if (step.notes[strName] !== undefined) {
                     const num = document.createElement('span');
-                    num.className = `tab-num relative z-10 font-mono text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded leading-none ${isHit ? 'bg-emerald-600 text-white' : 'text-stone-800 bg-parchment/95'}`;
+                    num.className = `tab-num relative z-10 font-mono text-xs sm:text-sm font-bold px-1.5 py-0.5 rounded leading-none ${grade ? grade.num : 'text-stone-800 bg-parchment/95'}`;
                     num.textContent = step.notes[strName];
                     row.appendChild(num);
                 }
@@ -622,7 +638,7 @@ function renderTabSheet() {
 
             if (state.showLyrics) {
                 const lyricEl = document.createElement('div');
-                lyricEl.className = `tab-lyric relative z-10 h-6 flex items-center justify-start pl-1.5 pr-1 mt-1 text-xs whitespace-nowrap truncate ${isHit ? 'text-emerald-800 font-semibold' : 'font-medium text-stone-600'}`;
+                lyricEl.className = `tab-lyric relative z-10 h-6 flex items-center justify-start pl-1.5 pr-1 mt-1 text-xs whitespace-nowrap truncate ${grade ? grade.lyric + ' font-semibold' : 'font-medium text-stone-600'}`;
                 lyricEl.textContent = step.lyric;
                 colWrapper.appendChild(lyricEl);
             }
@@ -683,19 +699,8 @@ function renderTabSheet() {
 
 function updateVisualSelection(index, animatePlayhead = false) {
     document.querySelectorAll('.tab-col-active').forEach(el => {
-        const elIdx = Number(el.dataset.globalIndex);
-        const wasHit = micState.hitIndices.has(elIdx);
         el.classList.remove('tab-col-active', 'ring-2', 'ring-crimson-500/80', 'bg-crimson-50/40');
-        if (wasHit) el.classList.add('tab-col-hit', 'bg-emerald-100/85');
-        el.querySelectorAll('.tab-num').forEach(n => {
-            n.classList.remove('bg-crimson-600', 'text-white', 'bg-emerald-600', 'bg-parchment/95', 'text-stone-800');
-            n.classList.add(...(wasHit ? ['bg-emerald-600', 'text-white'] : ['bg-parchment/95', 'text-stone-800']));
-        });
-        const lyric = el.querySelector('.tab-lyric');
-        if (lyric) {
-            lyric.classList.remove('text-crimson-700', 'font-bold', 'text-emerald-800');
-            lyric.classList.add(...(wasHit ? ['text-emerald-800', 'font-semibold'] : ['text-stone-600', 'font-medium']));
-        }
+        paintGrade(el, Number(el.dataset.globalIndex));
         const bar = el.querySelector('.note-playhead-bar');
         if (bar) {
             bar.classList.add('hidden');
@@ -708,17 +713,11 @@ function updateVisualSelection(index, animatePlayhead = false) {
     if (!stepData) return;
     const activeCol = document.querySelector(`.tab-col[data-global-index="${index}"]`);
     if (activeCol) {
-        activeCol.classList.remove('bg-emerald-100/85');
+        clearGradeClasses(activeCol);
         activeCol.classList.add('tab-col-active', 'ring-2', 'ring-crimson-500/80', 'bg-crimson-50/40');
-        activeCol.querySelectorAll('.tab-num').forEach(n => {
-            n.classList.remove('bg-parchment/95', 'text-stone-800', 'bg-emerald-600');
-            n.classList.add('bg-crimson-600', 'text-white');
-        });
+        activeCol.querySelectorAll('.tab-num').forEach(n => n.classList.add('bg-crimson-600', 'text-white'));
         const lyric = activeCol.querySelector('.tab-lyric');
-        if (lyric) {
-            lyric.classList.remove('text-stone-600', 'font-medium', 'text-emerald-800');
-            lyric.classList.add('text-crimson-700', 'font-bold');
-        }
+        if (lyric) lyric.classList.add('text-crimson-700', 'font-bold');
         const bar = activeCol.querySelector('.note-playhead-bar');
         if (bar && animatePlayhead) {
             const durationMs = getStepDurationSec(stepData) * 1000;
@@ -738,162 +737,303 @@ function updateVisualSelection(index, animatePlayhead = false) {
 
 /**
  * =====================================================================
- * 8. REAL-TIME MICROPHONE PITCH DETECTION (HIGH SENSITIVITY + PERSISTENT HITS)
+ * 8. MICROPHONE: STRIKE DETECTION, NOTE/CHORD CHECK, TIMING GRADES, TUNER
  * =====================================================================
+ * Analysis lives in listen.js (window.UkeListen, tested by
+ * scripts/test-listen.mjs). Strikes come from an AudioWorklet with
+ * AudioContext timestamps; LISTEN.analyseAfterMs after each strike the
+ * spectrum is checked against the notes the tab expects.
+ *
+ * Wait Mode: right notes -> green and the tab moves on; wrong -> red flash.
+ * Play Along: playback runs; each strike is matched to the nearest step
+ * start and graded perfect (blue) / good (green) / early-late (yellow) /
+ * wrong (red); steps nobody played become missed (grey).
  */
+const GRADE_STYLE = {
+    perfect: { col: 'bg-sky-100', num: 'bg-sky-600 text-white', lyric: 'text-sky-800', label: 'Perfect', text: 'text-sky-600' },
+    good:    { col: 'bg-emerald-100', num: 'bg-emerald-600 text-white', lyric: 'text-emerald-800', label: 'Good', text: 'text-emerald-600' },
+    early:   { col: 'bg-amber-100', num: 'bg-amber-500 text-white', lyric: 'text-amber-800', label: 'Early', text: 'text-amber-600' },
+    late:    { col: 'bg-amber-100', num: 'bg-amber-500 text-white', lyric: 'text-amber-800', label: 'Late', text: 'text-amber-600' },
+    wrong:   { col: 'bg-red-100', num: 'bg-red-600 text-white', lyric: 'text-red-800', label: 'Wrong notes', text: 'text-red-600' },
+    missed:  { col: 'bg-stone-200/70', num: 'bg-stone-400 text-white', lyric: 'text-stone-500', label: 'Missed', text: 'text-stone-500' },
+};
+const ALL_GRADE_CLASSES = [...new Set(Object.values(GRADE_STYLE).flatMap(g => `${g.col} ${g.num} ${g.lyric}`.split(' ')))];
+
+function clearGradeClasses(col) {
+    col.classList.remove(...ALL_GRADE_CLASSES);
+    col.querySelectorAll('.tab-num').forEach(n => n.classList.remove(...ALL_GRADE_CLASSES, 'bg-crimson-600', 'text-white', 'bg-parchment/95', 'text-stone-800'));
+    const lyric = col.querySelector('.tab-lyric');
+    if (lyric) lyric.classList.remove(...ALL_GRADE_CLASSES, 'text-crimson-700', 'font-bold', 'font-semibold', 'text-stone-600', 'font-medium');
+}
+
+function paintGrade(col, index) {
+    clearGradeClasses(col);
+    const g = GRADE_STYLE[micState.grades.get(index)];
+    if (g) col.classList.add(...g.col.split(' '));
+    col.querySelectorAll('.tab-num').forEach(n => n.classList.add(...(g ? g.num : 'bg-parchment/95 text-stone-800').split(' ')));
+    const lyric = col.querySelector('.tab-lyric');
+    if (lyric) lyric.classList.add(...(g ? `${g.lyric} font-semibold` : 'text-stone-600 font-medium').split(' '));
+}
+
+function setGrade(index, grade) {
+    micState.grades.set(index, grade);
+    const col = document.querySelector(`.tab-col[data-global-index="${index}"]`);
+    if (col && !col.classList.contains('tab-col-active')) paintGrade(col, index);
+    else if (col) {
+        // keep the active ring, but show the result colour on the column background
+        col.classList.remove(...ALL_GRADE_CLASSES, 'bg-crimson-50/40');
+        col.classList.add(...GRADE_STYLE[grade].col.split(' '));
+    }
+    updateMicStats();
+}
+
+function resetGrades() {
+    micState.grades.clear();
+    micState.events = [];
+    micState.lastEvent = null;
+    micState.lastLateOffsets = [];
+    updateMicStats();
+}
+
+function updateMicStats() {
+    const counts = { perfect: 0, good: 0, early: 0, late: 0, wrong: 0, missed: 0 };
+    micState.grades.forEach(g => { counts[g]++; });
+    const played = Object.values(counts).reduce((a, b) => a + b, 0);
+    if (!played) { micStats.textContent = `0 / ${FLAT_STEPS.length} steps`; return; }
+    const score = counts.perfect + counts.good * 0.85 + (counts.early + counts.late) * 0.5;
+    micStats.textContent = micState.waitMode
+        ? `Correct ${counts.good} / ${FLAT_STEPS.length}`
+        : `Perfect ${counts.perfect} · Good ${counts.good} · Early/Late ${counts.early + counts.late} · Wrong ${counts.wrong} · Missed ${counts.missed} — ${Math.round(100 * score / played)}%`;
+    const offs = micState.lastLateOffsets;
+    if (offs.length >= 4) {
+        const avg = Math.round(offs.reduce((a, b) => a + b, 0) / offs.length);
+        micAvgOffset.textContent = `Your recent strikes average ${avg > 0 ? '+' : ''}${avg} ms (${avg > 0 ? 'late' : 'early'}).`;
+    }
+}
+
+function midiListLabel(midis) {
+    return [...new Set(midis)].sort((a, b) => a - b).map(midiToNoteName).join(' ') || '—';
+}
+
 function updateMicTargetDisplay() {
     const step = FLAT_STEPS[state.currentIndex];
     if (!step) return;
-    const sorted = [...getStepTargetMidis(step.notes)].sort((a, b) => b.midi - a.midi);
-    micTargetNote.textContent = sorted.length === 1 ? sorted[0].label : `${sorted[0].label} + chord`;
+    const midis = getStepTargetMidis(step.notes).map(t => t.midi);
+    micTargetNote.textContent = midis.length === 1 ? getStepTargetMidis(step.notes)[0].label : `Chord: ${midiListLabel(midis)}`;
 }
 
-function detectPitch(buf, sampleRate) {
-    const size = buf.length;
-    let rms = 0;
-    for (let i = 0; i < size; i++) rms += buf[i] * buf[i];
-    rms = Math.sqrt(rms / size);
-    if (rms < 0.004) return { freq: -1, rms };
-
-    const minLag = Math.floor(sampleRate / 1450);
-    const maxLag = Math.min(Math.floor(sampleRate / 210), Math.floor(size / 2));
-    let bestLag = -1;
-    let bestCorr = 0;
-    const correlations = new Float32Array(maxLag + 2);
-
-    for (let lag = minLag; lag <= maxLag; lag++) {
-        let num = 0, denomA = 0, denomB = 0;
-        for (let i = 0; i < size - lag; i++) {
-            const a = buf[i], b = buf[i + lag];
-            num += a * b;
-            denomA += a * a;
-            denomB += b * b;
-        }
-        const denom = Math.sqrt(denomA * denomB);
-        const corr = denom > 0 ? num / denom : 0;
-        correlations[lag] = corr;
-        if (corr > bestCorr) {
-            bestCorr = corr;
-            bestLag = lag;
-        }
-    }
-
-    if (bestCorr < 0.56 || bestLag <= minLag || bestLag >= maxLag) return { freq: -1, rms };
-    const y1 = correlations[bestLag - 1], y2 = correlations[bestLag], y3 = correlations[bestLag + 1];
-    const denom = (2 * y2 - y1 - y3);
-    const shift = denom !== 0 ? (y3 - y1) / (2 * denom) : 0;
-    return { freq: sampleRate / (bestLag + Math.max(-0.5, Math.min(0.5, shift))), rms };
+// --- the site's own sound must not be graded as the player's strike -----------
+// While listening through speakers, playback is muted (the mic would grade
+// it); a single note you click while stopped still plays and is ignored.
+function speakersAllowed() {
+    return !micState.active || micState.headphones || !state.isPlaying;
 }
-
-function markStepAsHit(globalIdx) {
-    micState.hitIndices.add(globalIdx);
-    micHitBadge.textContent = `Hits: ${micState.hitIndices.size} / ${FLAT_STEPS.length}`;
-    micFeedbackBadge.textContent = 'Hit!';
-    micFeedbackBadge.className = 'normal-case font-sans text-xs font-bold text-emerald-600';
-
-    const col = document.querySelector(`.tab-col[data-global-index="${globalIdx}"]`);
-    if (col) {
-        col.classList.add('tab-col-hit', 'bg-emerald-100/85');
-        col.querySelectorAll('.tab-num').forEach(n => {
-            n.classList.remove('bg-parchment/95', 'text-stone-800', 'bg-crimson-600');
-            n.classList.add('bg-emerald-600', 'text-white');
-        });
+function playStepNotesHeard(notes, durationSec) {
+    if (!speakersAllowed()) return;
+    playStepNotes(notes, durationSec);
+    if (micState.active && !micState.headphones && audioCtx) {
+        micState.ignoreUntil = Math.max(micState.ignoreUntil, audioCtx.currentTime + Math.min(durationSec, 1.5) + 0.15);
     }
 }
 
-function runMicLoop() {
-    if (!micState.active || !micState.analyser) return;
-    micState.analyser.getFloatTimeDomainData(micState.buffer);
-    const { freq, rms } = detectPitch(micState.buffer, audioCtx.sampleRate);
-    micLevelBar.style.width = `${Math.min(100, Math.round(rms * 650))}%`;
+// --- shared microphone input ------------------------------------------------------
+async function micAcquire(user) {
+    mic.users.add(user);
+    if (mic.stream) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Microphone API unavailable in this browser.');
+    ensureAudioContext();
+    const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+    mic.stream = stream;
+    mic.source = audioCtx.createMediaStreamSource(stream);
+    mic.gain = audioCtx.createGain();
+    mic.analyser = audioCtx.createAnalyser();
+    mic.analyser.fftSize = LISTEN.fftSize;
+    mic.analyser.smoothingTimeConstant = 0;
+    mic.timeBuf = new Float32Array(mic.analyser.fftSize);
+    mic.freqBuf = new Float32Array(mic.analyser.frequencyBinCount);
+    mic.source.connect(mic.gain);
+    mic.gain.connect(mic.analyser);
+    applySensitivity();
 
-    const now = performance.now();
-    const step = FLAT_STEPS[state.currentIndex];
-    const targets = getStepTargetMidis(step.notes);
-
-    if (freq > 0) {
-        const midiFloat = 69 + 12 * Math.log2(freq / 440);
-        const nearestMidi = Math.round(midiFloat);
-        const cents = Math.round((midiFloat - nearestMidi) * 100);
-        micHeardNote.textContent = midiToNoteName(nearestMidi);
-        micCentsDisplay.textContent = `${cents >= 0 ? '+' : ''}${cents}¢`;
-
-        const matchedTarget = targets.find(t => Math.abs(midiFloat - t.midi) <= 0.48);
-        if (matchedTarget) {
-            micHeardNote.className = 'font-mono text-base sm:text-lg font-bold text-emerald-600';
-            if (now >= micState.cooldownUntil) {
-                micState.matchFrames++;
-                if (micState.matchFrames >= 2) {
-                    micState.matchFrames = 0;
-                    markStepAsHit(state.currentIndex);
-                    if (micState.waitMode) {
-                        const { start, end } = getActiveRange();
-                        const nextIdx = state.currentIndex < end ? state.currentIndex + 1 : (state.loop ? start : state.currentIndex);
-                        const repeats = getStepTargetMidis(FLAT_STEPS[nextIdx].notes).some(t => t.midi === matchedTarget.midi);
-                        micState.cooldownUntil = now + (repeats ? 460 : 240);
-                        if (nextIdx !== state.currentIndex) {
-                            jumpToStep(nextIdx, false);
-                            updateMicTargetDisplay();
-                        }
-                    } else {
-                        micState.cooldownUntil = now + 300;
-                    }
-                }
-            }
-        } else {
-            micState.matchFrames = 0;
-            micHeardNote.className = 'font-mono text-base sm:text-lg font-bold text-amber-700';
-            if (now >= micState.cooldownUntil) {
-                micFeedbackBadge.textContent = 'Keep trying...';
-                micFeedbackBadge.className = 'normal-case font-sans text-xs font-bold text-amber-600';
-            }
-        }
+    if (audioCtx.audioWorklet) {
+        await audioCtx.audioWorklet.addModule(`${SITE_CONFIG.basePath}/assets/onset-worklet.js?v=${SITE_CONFIG.version}`);
+        mic.worklet = new AudioWorkletNode(audioCtx, 'uke-onset', { numberOfOutputs: 0 });
+        mic.gain.connect(mic.worklet);
+        mic.worklet.port.onmessage = (e) => {
+            if (e.data.type === 'onset' && mic.onStrike) mic.onStrike(e.data.time);
+            else if (e.data.type === 'level') micLevelBar.style.width = `${Math.min(100, Math.round(e.data.peak * 140))}%`;
+        };
+        applySensitivity();
     } else {
-        micState.matchFrames = 0;
-        if (now >= micState.cooldownUntil) {
-            micHeardNote.textContent = 'Listening...';
-            micHeardNote.className = 'font-mono text-base sm:text-lg font-bold text-stone-400';
-            micCentsDisplay.textContent = '';
-            micFeedbackBadge.textContent = 'Ready';
-            micFeedbackBadge.className = 'normal-case font-sans text-xs font-bold text-stone-500';
+        throw new Error('This browser has no AudioWorklet support; use a current Chrome, Edge, Firefox or Safari.');
+    }
+}
+
+function micRelease(user) {
+    mic.users.delete(user);
+    if (mic.users.size || !mic.stream) return;
+    try { mic.source.disconnect(); mic.gain.disconnect(); } catch (_) {}
+    if (mic.worklet) { mic.worklet.port.onmessage = null; try { mic.worklet.disconnect(); } catch (_) {} }
+    mic.stream.getTracks().forEach(t => t.stop());
+    Object.assign(mic, { stream: null, source: null, gain: null, analyser: null, worklet: null });
+}
+
+function applySensitivity() {
+    if (mic.gain) mic.gain.gain.value = micState.sensitivity;
+    // higher sensitivity = lower strike gate (dB of treble-weighted energy)
+    if (mic.worklet) mic.worklet.port.postMessage({ gateDb: -48 - micState.sensitivity * 4 });
+}
+
+// --- strikes ------------------------------------------------------------------------
+function onStrike(strikeTime) {
+    if (!micState.active || strikeTime < micState.ignoreUntil) return;
+    const due = (strikeTime + LISTEN.analyseAfterMs / 1000 - audioCtx.currentTime) * 1000;
+    setTimeout(() => analyseStrike(strikeTime), Math.max(0, due + 5));
+}
+
+function checkStep(index) {
+    const step = FLAT_STEPS[index];
+    const targets = getStepTargetMidis(step.notes).map(x => x.midi);
+    const prev = FLAT_STEPS[index - 1];
+    const ringing = prev ? getStepTargetMidis(prev.notes).map(x => x.midi) : [];
+    return UkeListen.matchNotes(mic.freqBuf, audioCtx.sampleRate, targets, { ringingMidis: ringing });
+}
+
+// Upcoming step in play-along: a strike can come a little before it starts.
+function nextStepIndex(index) {
+    const { start, end } = getActiveRange();
+    if (index < end) return index + 1;
+    return state.loop ? start : -1;
+}
+
+function analyseStrike(strikeTime) {
+    if (!micState.active || !mic.analyser) return;
+    mic.analyser.getFloatFrequencyData(mic.freqBuf);
+    const timed = !micState.waitMode && state.isPlaying;
+
+    let index, event = null, offsetMs = 0, r;
+    if (!timed) {
+        index = state.currentIndex;
+        r = checkStep(index);
+    } else {
+        // Candidates: steps that started recently and are not graded yet, plus
+        // the next step (early strike). Among the two nearest, the one whose
+        // notes match wins; otherwise the nearest one is graded wrong.
+        const t = strikeTime - micState.offsetMs / 1000;
+        const cands = micState.events.filter(ev => !ev.graded).map(ev => ({ ev, d: (t - ev.time) * 1000 }));
+        const last = micState.events[micState.events.length - 1] || micState.lastEvent;
+        if (last) {
+            const ni = nextStepIndex(last.index);
+            if (ni >= 0) {
+                const startsAt = last.time + getStepDurationSec(FLAT_STEPS[last.index]);
+                cands.push({ ev: { id: ++micState.eventSeq, index: ni, time: startsAt, graded: false, early: true }, d: (t - startsAt) * 1000 });
+            }
+        }
+        const near = cands.filter(c => Math.abs(c.d) <= LISTEN.assignWindowMs).sort((a, b) => Math.abs(a.d) - Math.abs(b.d)).slice(0, 2);
+        if (!near.length) return;
+        let pick = near[0];
+        r = checkStep(pick.ev.index);
+        if (r.verdict !== 'match' && near[1]) {
+            const r2 = checkStep(near[1].ev.index);
+            if (r2.verdict === 'match') { pick = near[1]; r = r2; }
+        }
+        event = pick.ev;
+        index = event.index;
+        offsetMs = pick.d;
+        if (event.early) {
+            delete event.early;
+            micState.events.push(event);   // recordStepStart will adopt it
         }
     }
-    micState.rafId = requestAnimationFrame(runMicLoop);
+    if (r.verdict === 'silent') return;
+
+    micHeardNote.textContent = midiListLabel(r.present.concat(r.extra));
+    micCentsDisplay.textContent = timed ? `${offsetMs > 0 ? '+' : ''}${Math.round(offsetMs)} ms` : '';
+
+    let grade;
+    if (r.verdict !== 'match') grade = 'wrong';
+    else if (!timed) grade = 'good';
+    else {
+        grade = UkeListen.gradeTiming(offsetMs);
+        micState.lastLateOffsets.push(Math.round(offsetMs));
+        if (micState.lastLateOffsets.length > 12) micState.lastLateOffsets.shift();
+    }
+
+    const style = GRADE_STYLE[grade];
+    micHeardNote.className = `font-mono text-base sm:text-lg font-bold ${style.text}`;
+    micFeedbackBadge.textContent = grade === 'wrong' && r.missing.length ? `Wrong — missing ${midiListLabel(r.missing)}` : style.label;
+    micFeedbackBadge.className = `normal-case font-sans text-xs font-bold ${style.text}`;
+
+    if (event) {
+        event.graded = true;
+        setGrade(index, grade);
+        return;
+    }
+    // Wait Mode
+    if (grade === 'wrong') {
+        flashWrong(index);
+        return;
+    }
+    setGrade(index, 'good');
+    const nextIdx = nextStepIndex(state.currentIndex);
+    if (nextIdx >= 0 && nextIdx !== state.currentIndex) jumpToStep(nextIdx, false);
+}
+
+function flashWrong(index) {
+    const col = document.querySelector(`.tab-col[data-global-index="${index}"]`);
+    if (!col) return;
+    col.classList.add('bg-red-100');
+    setTimeout(() => col.classList.remove('bg-red-100'), 550);
+}
+
+// play-along bookkeeping: when each step started, and which ones nobody played
+function recordStepStart(index) {
+    const audibleAt = audioCtx.currentTime + (micState.headphones ? (audioCtx.outputLatency || audioCtx.baseLatency || 0) : 0);
+    // an early strike may already have created this step's event
+    const adopted = micState.events.find(ev => ev.index === index && Math.abs(ev.time - audibleAt) < 0.12);
+    if (!adopted) micState.events.push({ id: ++micState.eventSeq, index, time: audibleAt, graded: false });
+    micState.lastEvent = adopted || micState.events[micState.events.length - 1];
+    finalizeMissed(false);
+}
+
+function finalizeMissed(all) {
+    if (!audioCtx) return;
+    const cutoff = audioCtx.currentTime - (LISTEN.assignWindowMs + LISTEN.analyseAfterMs + 60) / 1000;
+    micState.events = micState.events.filter(ev => {
+        if (!all && ev.time > cutoff) return true;
+        if (!ev.graded && micState.active && !micState.waitMode) setGrade(ev.index, 'missed');
+        return false;
+    });
+}
+
+function setPracticeMode(wait) {
+    micState.waitMode = wait;
+    finalizeMissed(true);
+    if (wait && state.isPlaying) stopPlayback();
+    micWaitModeBtn.className = `px-2.5 py-1 rounded-lg text-xs font-semibold transition ${wait ? 'bg-white text-emerald-700 shadow-sm' : 'text-stone-600 hover:text-stone-900'}`;
+    micPlayAlongBtn.className = `px-2.5 py-1 rounded-lg text-xs font-semibold transition ${!wait ? 'bg-white text-emerald-700 shadow-sm' : 'text-stone-600 hover:text-stone-900'}`;
+    micStatusMsg.className = 'text-xs text-stone-500';
+    micStatusMsg.textContent = wait
+        ? 'Wait Mode: play the highlighted notes, the tab moves on when they are right.'
+        : 'Play Along: press Play and strum with the moving highlight. Each strike is graded for notes and timing.';
+    updateMicStats();
 }
 
 async function startMicPractice() {
     try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            throw new Error('Microphone API unavailable.');
-        }
-        ensureAudioContext();
-        const stream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-        });
-        const source = audioCtx.createMediaStreamSource(stream);
-        const gainNode = audioCtx.createGain();
-        gainNode.gain.value = micState.sensitivity;
-        const analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 4096;
-        source.connect(gainNode);
-        gainNode.connect(analyser);
-
-        micState.stream = stream;
-        micState.source = source;
-        micState.gainNode = gainNode;
-        micState.analyser = analyser;
-        micState.buffer = new Float32Array(analyser.fftSize);
+        await micAcquire('practice');
+        mic.onStrike = onStrike;
         micState.active = true;
-        micState.matchFrames = 0;
-        micState.cooldownUntil = performance.now() + 250;
-
-        if (micState.waitMode && state.isPlaying) stopPlayback();
+        micState.ignoreUntil = audioCtx.currentTime + 0.3;
         micPanel.classList.remove('hidden');
         micStateText.textContent = 'On';
         micPracticeBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition bg-emerald-50 text-emerald-800 border-emerald-300';
+        setPracticeMode(micState.waitMode);
         updateMicTargetDisplay();
-        runMicLoop();
     } catch (err) {
+        micRelease('practice');
         micPanel.classList.remove('hidden');
         micStatusMsg.textContent = `Microphone error: ${err.message}`;
         micStatusMsg.className = 'text-xs text-crimson-700 font-medium';
@@ -901,14 +1041,81 @@ async function startMicPractice() {
 }
 
 function stopMicPractice() {
+    finalizeMissed(true);
     micState.active = false;
-    if (micState.rafId) cancelAnimationFrame(micState.rafId);
-    if (micState.source) try { micState.source.disconnect(); } catch (_) {}
-    if (micState.gainNode) try { micState.gainNode.disconnect(); } catch (_) {}
-    if (micState.stream) micState.stream.getTracks().forEach(t => t.stop());
+    mic.onStrike = null;
+    micRelease('practice');
     micPanel.classList.add('hidden');
     micStateText.textContent = 'Off';
     micPracticeBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition bg-stone-100 text-stone-700 border-stone-200 hover:bg-emerald-50 hover:text-emerald-800';
+}
+
+// --- tuner ----------------------------------------------------------------------------
+const tuner = { active: false, target: 'auto', rafId: null, history: [], inTuneSince: 0 };
+const TUNER_STRINGS = { G: 67, C: 60, E: 64, A: 69 };
+
+async function startTuner() {
+    try {
+        await micAcquire('tuner');
+        tuner.active = true;
+        tunerPanel.classList.remove('hidden');
+        tunerStateText.textContent = 'On';
+        tunerBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition bg-sky-50 text-sky-800 border-sky-300';
+        tunerLoop();
+    } catch (err) {
+        micRelease('tuner');
+        tunerPanel.classList.remove('hidden');
+        document.getElementById('tunerStatusMsg').textContent = `Microphone error: ${err.message}`;
+    }
+}
+
+function stopTuner() {
+    tuner.active = false;
+    cancelAnimationFrame(tuner.rafId);
+    micRelease('tuner');
+    tunerPanel.classList.add('hidden');
+    tunerStateText.textContent = 'Off';
+    tunerBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition bg-stone-100 text-stone-700 border-stone-200 hover:bg-sky-50 hover:text-sky-800 hover:border-sky-300';
+}
+
+function tunerLoop() {
+    if (!tuner.active || !mic.analyser) return;
+    mic.analyser.getFloatTimeDomainData(mic.timeBuf);
+    const frame = mic.timeBuf.subarray(mic.timeBuf.length - 2048);
+    const { freq } = UkeListen.detectPitch(frame, audioCtx.sampleRate);
+    const noteEl = document.getElementById('tunerNote');
+    const targetEl = document.getElementById('tunerTarget');
+    const centsEl = document.getElementById('tunerCents');
+    const needle = document.getElementById('tunerNeedle');
+    const status = document.getElementById('tunerStatusMsg');
+
+    if (freq > 0 && freq < 1200) {
+        tuner.history.push(freq);
+        if (tuner.history.length > 5) tuner.history.shift();
+        const f = [...tuner.history].sort((a, b) => a - b)[tuner.history.length >> 1]; // median
+        const midi = UkeListen.hzToMidi(f);
+        const name = tuner.target === 'auto'
+            ? Object.keys(TUNER_STRINGS).reduce((a, b) => Math.abs(midi - TUNER_STRINGS[a]) < Math.abs(midi - TUNER_STRINGS[b]) ? a : b)
+            : tuner.target;
+        const cents = Math.round((midi - TUNER_STRINGS[name]) * 100);
+        const shown = Math.max(-50, Math.min(50, cents));
+        const inTune = Math.abs(cents) <= 5;
+        const now = performance.now();
+        if (inTune && !tuner.inTuneSince) tuner.inTuneSince = now;
+        if (!inTune) tuner.inTuneSince = 0;
+        const locked = inTune && now - tuner.inTuneSince > 400;
+
+        noteEl.textContent = midiToNoteName(Math.round(midi));
+        noteEl.className = `font-mono text-4xl font-bold ${locked ? 'text-emerald-600' : inTune ? 'text-emerald-500' : Math.abs(cents) <= 20 ? 'text-amber-600' : 'text-red-600'}`;
+        targetEl.textContent = `${name} string · ${f.toFixed(1)} Hz`;
+        centsEl.textContent = `${cents > 0 ? '+' : ''}${cents}¢`;
+        needle.style.left = `${50 + shown}%`;
+        needle.className = `absolute top-1 bottom-1 w-1.5 -translate-x-1/2 rounded-full transition-all duration-100 ${inTune ? 'bg-emerald-600' : 'bg-red-500'}`;
+        status.textContent = locked ? `${name} string is in tune ✓`
+            : Math.abs(cents) > 50 ? `Far from ${name}: ${cents < 0 ? 'tighten (tune up) a lot' : 'loosen (tune down) a lot'}`
+            : cents < 0 ? `Flat: tighten the ${name} string a little` : cents > 0 ? `Sharp: loosen the ${name} string a little` : 'In tune';
+    }
+    tuner.rafId = requestAnimationFrame(tunerLoop);
 }
 
 /**
@@ -933,7 +1140,7 @@ function updatePlayButtonUI() {
 }
 
 function scheduleMetronomeForStep(step) {
-    if (!state.metronome) return;
+    if (!state.metronome || !speakersAllowed()) return;
     const secPerBeat = getSecondsPerBeat();
     for (let b = Math.ceil(step.startBeat - 0.0001); b < step.endBeat - 0.0001; b++) {
         playMetronomeClick((b % 4) === 0, Math.max(0, (b - step.startBeat) * secPerBeat));
@@ -943,8 +1150,11 @@ function scheduleMetronomeForStep(step) {
 function triggerCurrentStep() {
     const step = FLAT_STEPS[state.currentIndex];
     updateVisualSelection(state.currentIndex, state.isPlaying);
-    if (micState.active) updateMicTargetDisplay();
-    playStepNotes(step.notes, getStepDurationSec(step));
+    if (micState.active) {
+        updateMicTargetDisplay();
+        if (!micState.waitMode && state.isPlaying) recordStepStart(state.currentIndex);
+    }
+    playStepNotesHeard(step.notes, getStepDurationSec(step));
     if (state.isPlaying) scheduleMetronomeForStep(step);
 }
 
@@ -981,6 +1191,7 @@ function startPlayback() {
 
 function stopPlayback() {
     state.isPlaying = false;
+    finalizeMissed(true);
     clearTimeout(state.timerId);
     updatePlayButtonUI();
     updateVisualSelection(state.currentIndex, false);
@@ -991,7 +1202,7 @@ function jumpToStep(index, shouldPlayNote = true) {
     const step = FLAT_STEPS[state.currentIndex];
     updateVisualSelection(state.currentIndex, state.isPlaying);
     if (micState.active) updateMicTargetDisplay();
-    if (shouldPlayNote) playStepNotes(step.notes, getStepDurationSec(step));
+    if (shouldPlayNote) playStepNotesHeard(step.notes, getStepDurationSec(step));
     if (state.isPlaying) {
         scheduleMetronomeForStep(step);
         scheduleNextTick();
@@ -1118,34 +1329,36 @@ resetTimingBtn.addEventListener('click', () => {
 
 printBtn.addEventListener('click', () => window.print());
 
-// Mic Practice controls
+// Mic Practice & Tuner controls
 micPracticeBtn.addEventListener('click', () => (micState.active ? stopMicPractice() : startMicPractice()));
-micWaitModeBtn.addEventListener('click', () => {
-    micState.waitMode = true;
-    if (state.isPlaying) stopPlayback();
-    micWaitModeBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-emerald-700 shadow-sm';
-    micFreeModeBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-stone-600';
-});
-micFreeModeBtn.addEventListener('click', () => {
-    micState.waitMode = false;
-    micFreeModeBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-emerald-700 shadow-sm';
-    micWaitModeBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-stone-600';
-});
+micWaitModeBtn.addEventListener('click', () => setPracticeMode(true));
+micPlayAlongBtn.addEventListener('click', () => setPracticeMode(false));
 micSkipBtn.addEventListener('click', () => {
     const { start, end } = getActiveRange();
     jumpToStep(state.currentIndex < end ? state.currentIndex + 1 : start, false);
 });
 micClearHitsBtn.addEventListener('click', () => {
-    micState.hitIndices.clear();
-    micHitBadge.textContent = `Hits: 0 / ${FLAT_STEPS.length}`;
+    resetGrades();
     renderTabSheet();
     updateVisualSelection(state.currentIndex, state.isPlaying);
 });
 micSensSlider.addEventListener('input', (e) => {
     micState.sensitivity = Number(e.target.value);
     micSensValue.textContent = `${micState.sensitivity.toFixed(1)}x`;
-    if (micState.gainNode) micState.gainNode.gain.value = micState.sensitivity;
+    applySensitivity();
 });
+micHeadphonesToggle.addEventListener('change', (e) => { micState.headphones = e.target.checked; });
+micOffsetSlider.addEventListener('input', (e) => {
+    micState.offsetMs = Number(e.target.value);
+    micOffsetValue.textContent = `${micState.offsetMs > 0 ? '+' : ''}${micState.offsetMs} ms`;
+});
+tunerBtn.addEventListener('click', () => (tuner.active ? stopTuner() : startTuner()));
+document.querySelectorAll('.tuner-string-btn').forEach(btn => btn.addEventListener('click', () => {
+    tuner.target = btn.dataset.tunerString;
+    document.querySelectorAll('.tuner-string-btn').forEach(b => {
+        b.className = `tuner-string-btn px-2.5 py-1 rounded-lg text-xs font-semibold ${b === btn ? 'bg-white text-sky-700 shadow-sm' : 'text-stone-600'}`;
+    });
+}));
 
 // Search & difficulty filter
 const syncSearch = (val) => {

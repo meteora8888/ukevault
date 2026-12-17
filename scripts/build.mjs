@@ -15,6 +15,9 @@ const config = JSON.parse(read('site.config.json'));
 const songs = JSON.parse(read('src/songs.json'));
 const template = read('src/page.html');
 const appJs = read('src/app.js');
+const listenJs = read('src/listen.js');
+// the worklet needs OnsetDetector, so it gets listen.js prepended
+const workletJs = `${listenJs}\n${read('src/onset-worklet.js')}`;
 const siteUrl = config.siteUrl.replace(/\/$/, '');
 const base = config.basePath.replace(/\/$/, '');
 
@@ -35,8 +38,10 @@ execFileSync('npx', ['--yes', 'tailwindcss@3.4.17', '-c', 'tailwind.config.js', 
 const songsJs = `window.SONG_DATABASE = ${JSON.stringify(songs)};\n`;
 writeFileSync(join(out, 'assets/songs.js'), songsJs);
 writeFileSync(join(out, 'assets/app.js'), appJs);
+writeFileSync(join(out, 'assets/listen.js'), listenJs);
+writeFileSync(join(out, 'assets/onset-worklet.js'), workletJs);
 const css = readFileSync(join(out, 'assets/site.css'), 'utf8');
-const version = createHash('sha256').update(css + songsJs + appJs).digest('hex').slice(0, 10);
+const version = createHash('sha256').update(css + songsJs + appJs + workletJs).digest('hex').slice(0, 10);
 
 const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const jsonInHtml = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
@@ -48,6 +53,7 @@ const publicConfig = {
   adSlots: config.adSlots || {},
   inFeedAdEveryNParts: config.inFeedAdEveryNParts || 2,
   strictAdblockWall: Boolean(config.strictAdblockWall),
+  version,
 };
 const adsenseHead = publicConfig.adsenseClient
   ? `    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${esc(publicConfig.adsenseClient)}" crossorigin="anonymous"></script>`

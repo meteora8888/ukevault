@@ -23,7 +23,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/assets/site.css?v=199e886b1a">
+    <link rel="stylesheet" href="/assets/site.css?v=c476f8be23">
 </head>
 <body data-song="adventure-time-island-song" class="min-h-screen antialiased selection:bg-crimson-100 selection:text-crimson-700">
 
@@ -220,6 +220,10 @@
                                 </svg>
                                 Mic Practice: <span id="micStateText">Off</span>
                             </button>
+
+                            <button id="tunerBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition active:scale-95 bg-stone-100 text-stone-700 border-stone-200 hover:bg-sky-50 hover:text-sky-800 hover:border-sky-300">
+                                Tuner: <span id="tunerStateText">Off</span>
+                            </button>
                         </div>
                     </div>
                 </section>
@@ -234,37 +238,75 @@
                     <div id="currentBeatBadge" class="font-mono text-xs font-semibold text-stone-500 bg-white/80 px-2.5 py-1 rounded-lg border border-stone-200/70 shrink-0 self-end sm:self-center">1b</div>
                 </section>
 
-                <!-- Live Microphone Pitch-Detection Panel -->
+                <!-- Tuner -->
+                <section id="tunerPanel" class="hidden no-print bg-white rounded-2xl border border-sky-200 shadow-sm p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-sm font-bold text-stone-800">Ukulele Tuner (G–C–E–A)</h2>
+                            <p id="tunerStatusMsg" class="text-xs text-stone-500">Pluck one open string at a time.</p>
+                        </div>
+                        <div class="inline-flex rounded-xl bg-stone-100 p-1 border border-stone-200/60" role="group" aria-label="Target string">
+                            <button data-tuner-string="auto" class="tuner-string-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-sky-700 shadow-sm">Auto</button>
+                            <button data-tuner-string="G" class="tuner-string-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-stone-600">G</button>
+                            <button data-tuner-string="C" class="tuner-string-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-stone-600">C</button>
+                            <button data-tuner-string="E" class="tuner-string-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-stone-600">E</button>
+                            <button data-tuner-string="A" class="tuner-string-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-stone-600">A</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-[140px_1fr] gap-4 items-center bg-parchment/55 rounded-xl p-4 border border-stone-200/60">
+                        <div class="text-center">
+                            <div id="tunerNote" class="font-mono text-4xl font-bold text-stone-400">—</div>
+                            <div id="tunerTarget" class="text-xs text-stone-500 mt-1">target —</div>
+                        </div>
+                        <div>
+                            <div class="relative h-10 rounded-xl bg-gradient-to-r from-red-100 via-emerald-100 to-red-100 border border-stone-200 overflow-hidden">
+                                <div class="absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 bg-emerald-600/70"></div>
+                                <div class="absolute inset-y-0 left-[45%] right-[45%] bg-emerald-300/40"></div>
+                                <div id="tunerNeedle" class="absolute top-1 bottom-1 w-1.5 -translate-x-1/2 rounded-full bg-stone-400 transition-all duration-100" style="left:50%"></div>
+                            </div>
+                            <div class="flex justify-between font-mono text-[11px] text-stone-400 mt-1"><span>−50¢ (flat)</span><span id="tunerCents" class="font-bold text-stone-600">0¢</span><span>+50¢ (sharp)</span></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Live Microphone Practice Panel -->
                 <section id="micPanel" class="hidden no-print bg-white rounded-2xl border border-emerald-200 shadow-sm p-4 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex items-center gap-2.5">
                             <span class="inline-flex h-3 w-3 rounded-full bg-emerald-500 animate-pulse"></span>
                             <div>
-                                <h2 class="text-sm font-bold text-stone-800">Live Ukulele Pitch Listener</h2>
-                                <p id="micStatusMsg" class="text-xs text-stone-500">Play the highlighted note on your ukulele to advance.</p>
+                                <h2 class="text-sm font-bold text-stone-800">Mic Practice</h2>
+                                <p id="micStatusMsg" class="text-xs text-stone-500">Wait Mode: play the highlighted notes, the tab moves on when they are right.</p>
                             </div>
                         </div>
-
                         <div class="flex flex-wrap items-center gap-2">
                             <div class="inline-flex rounded-xl bg-stone-100 p-1 border border-stone-200/60">
                                 <button id="micWaitModeBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-emerald-700 shadow-sm transition">Wait Mode</button>
-                                <button id="micFreeModeBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-stone-600 hover:text-stone-900 transition">Free Tuner</button>
+                                <button id="micPlayAlongBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-stone-600 hover:text-stone-900 transition">Play Along (timed)</button>
                             </div>
                             <button id="micSkipBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 transition">Skip Note</button>
-                            <button id="micClearHitsBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 transition">Clear Hits</button>
-                            <span id="micHitBadge" class="font-mono text-xs font-bold px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">Hits: 0</span>
+                            <button id="micClearHitsBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 transition">Clear Results</button>
                         </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] font-semibold">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-sky-500"></span>Perfect (±45 ms)</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500"></span>Good (±110 ms)</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-400"></span>Right notes, early or late</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-red-500"></span>Wrong notes</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-stone-400"></span>Missed</span>
+                        <span id="micStats" class="ml-auto font-mono text-stone-600"></span>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-center bg-parchment/55 rounded-xl p-3 border border-stone-200/60">
                         <div>
-                            <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">Target Note</span>
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">Expected</span>
                             <div id="micTargetNote" class="font-mono text-base sm:text-lg font-bold text-crimson-700 mt-0.5">—</div>
                         </div>
                         <div>
-                            <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">You Played</span>
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">Last strike</span>
                             <div class="flex items-baseline gap-2 mt-0.5">
-                                <span id="micHeardNote" class="font-mono text-base sm:text-lg font-bold text-stone-700">Listening...</span>
+                                <span id="micHeardNote" class="font-mono text-base sm:text-lg font-bold text-stone-400">Listening...</span>
                                 <span id="micCentsDisplay" class="font-mono text-xs font-semibold text-stone-400"></span>
                             </div>
                         </div>
@@ -285,6 +327,24 @@
                             <input id="micSensSlider" type="range" min="1" max="6" step="0.5" value="3" class="w-full cursor-pointer accent-emerald-600">
                         </div>
                     </div>
+
+                    <details class="text-xs text-stone-600">
+                        <summary class="cursor-pointer font-semibold text-stone-700">Timing &amp; sound settings</summary>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
+                            <label class="flex items-start gap-2">
+                                <input id="micHeadphonesToggle" type="checkbox" class="mt-0.5 accent-emerald-600">
+                                <span><strong>I'm using headphones</strong> — keep the melody and click audible while listening. Without headphones they are muted so the mic doesn't hear the speakers.</span>
+                            </label>
+                            <div>
+                                <div class="flex items-center justify-between font-semibold mb-1">
+                                    <span>Timing calibration</span>
+                                    <span id="micOffsetValue" class="font-mono text-emerald-700">0 ms</span>
+                                </div>
+                                <input id="micOffsetSlider" type="range" min="-200" max="200" step="5" value="0" class="w-full cursor-pointer accent-emerald-600">
+                                <p class="text-[11px] text-stone-500 mt-1">If on-time strums show as late, move this left. <span id="micAvgOffset"></span></p>
+                            </div>
+                        </div>
+                    </details>
                 </section>
 
                 <!-- Interactive Visual Ukulele Fretboard -->
@@ -481,8 +541,9 @@
         </div>
     </div>
 
-    <script>window.SITE_CONFIG = {"siteUrl":"https://ukevault.andrej-jasso.com","basePath":"","adsenseClient":"","adSlots":{"top-leaderboard":"","left-skyscraper":"","above-tab-banner":"","multiplex-grid":"","sidebar-mpu-1":"","sidebar-halfpage":"","sticky-bottom-anchor":"","in-feed":""},"inFeedAdEveryNParts":2,"strictAdblockWall":false};</script>
-    <script src="/assets/songs.js?v=199e886b1a"></script>
-    <script src="/assets/app.js?v=199e886b1a"></script>
+    <script>window.SITE_CONFIG = {"siteUrl":"https://ukevault.andrej-jasso.com","basePath":"","adsenseClient":"","adSlots":{"top-leaderboard":"","left-skyscraper":"","above-tab-banner":"","multiplex-grid":"","sidebar-mpu-1":"","sidebar-halfpage":"","sticky-bottom-anchor":"","in-feed":""},"inFeedAdEveryNParts":2,"strictAdblockWall":false,"version":"c476f8be23"};</script>
+    <script src="/assets/songs.js?v=c476f8be23"></script>
+    <script src="/assets/listen.js?v=c476f8be23"></script>
+    <script src="/assets/app.js?v=c476f8be23"></script>
 </body>
 </html>

@@ -4,11 +4,12 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 fail() { echo "FAIL: $*"; echo "status: FAIL"; exit 1; }
 
-node --check src/app.js || fail "src/app.js has a syntax error"
+for f in src/app.js src/listen.js src/onset-worklet.js; do node --check "$f" || fail "$f has a syntax error"; done
+node scripts/test-listen.mjs >/dev/null || fail "listening tests failed (run node scripts/test-listen.mjs)"
 node -e 'JSON.parse(require("fs").readFileSync("src/songs.json","utf8"))' || fail "src/songs.json is not valid JSON"
 node scripts/build.mjs >/dev/null || fail "build failed"
 
-for f in index.html 404.html sitemap.xml robots.txt favicon.svg .nojekyll assets/site.css assets/app.js assets/songs.js; do
+for f in index.html 404.html sitemap.xml robots.txt favicon.svg .nojekyll assets/site.css assets/app.js assets/songs.js assets/listen.js assets/onset-worklet.js; do
   [ -e "docs/$f" ] || fail "docs/$f missing"
 done
 for slug in $(node -e 'for (const s of require("./src/songs.json")) console.log(s.slug)'); do
